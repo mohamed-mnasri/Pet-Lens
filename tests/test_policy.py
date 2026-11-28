@@ -110,3 +110,14 @@ def test_policy_file_round_trip(tmp_path: Path) -> None:
     path = tmp_path / "policy.yaml"
     policy.save(CFG, path)
     assert policy.load(path) == CFG
+
+
+def test_top_breed_replaces_no_clear_breed_with_the_most_likely_answer() -> None:
+    from petlens.models.policy import Decision, top_breed
+
+    unsure = Decision("review", None, 0.6, 0.9, [("ragdoll", 0.6), ("birman", 0.3)])
+    assert top_breed(unsure).outcome == "accept" and top_breed(unsure).label == "ragdoll"
+    dom = Decision("no_clear_breed", "domestic_cat", 0.7, 0.2, [("domestic_cat", 0.7)])
+    assert top_breed(dom).label == "domestic_cat" and top_breed(dom).outcome == "no_clear_breed"
+    sure = Decision("accept", "bengal", 0.99, 0.1, [("bengal", 0.99)], "egyptian_mau")
+    assert top_breed(sure) is sure

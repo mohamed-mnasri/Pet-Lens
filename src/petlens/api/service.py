@@ -32,7 +32,13 @@ from petlens.db import models as m
 from petlens.db.evidence import evidence_for
 from petlens.models.policy import Decision
 from petlens.pets.match import assign_upload
-from petlens.vision.pipeline import Analyzer, ImageResult, analyse_clip, analyse_image
+from petlens.vision.pipeline import (
+    Analyzer,
+    ImageResult,
+    analyse_clip,
+    analyse_image,
+    with_top_breed,
+)
 from petlens.vision.video import Frame, sample_frames
 
 
@@ -188,6 +194,8 @@ def process_photo(
     except ValueError as exc:
         raise ingest.RejectedUploadError(str(exc), 422) from exc
     res = analyse_image(analyzer, img)
+    if settings.upload_top_breed and kind == "photo":
+        res = with_top_breed(res)
     _store_frame(session, settings, upload, 0, 0.0, res, analyzer.version, True)
     assign_upload(session, upload.id)  # which of my pets is it (Step 15)
     upload.status = "done"
@@ -232,7 +240,8 @@ def process_video(
     frames = [
         Frame(f.index, f.seconds, resize_long_edge(f.image, DEFAULT_POLICY.long_edge)) for f in raw
     ]
-    clip = analyse_clip(analyzer, frames)
+    # Review batches keep honest answers: they become swipe cards.
+    clip = analyse_clip(analyzer, frames, top=settings.upload_top_breed and kind == "video")
     group_of: dict[tuple[int, int], int] = {
         spot: gi for gi, g in enumerate(clip.groups) for spot in g.members
     }
