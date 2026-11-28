@@ -1,0 +1,63 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+build/
+dist/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Local config
+.env
+
+# Data, weights and footage live outside the repo (D:\petlens-data)
+/.petlens-data/
+/.petlens-demo/
+/data/*
+!/data/*.yaml
+!/data/manifests/
+*.parquet
+*.onnx
+*.pt
+*.pth
+*.safetensors
+*.mp4
+*.mov
+
+# Notebooks
+.ipynb_checkpoints/
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Dataset manifests are committed (images are not)
+!/data/manifests/*.parquet
+!/data/screening/
+!/data/screening/*.parquet
+!/data/reviews/
+!/data/reviews/*.parquet
+!/data/golden/
+!/data/golden/*.parquet
+!/data/vlm/
+!/data/vlm/*.parquet
+
+# dbt (Step 10)
+/dbt/target/
+/dbt/logs/
+/dbt/dbt_packages/
+/dbt/.user.yml
+
+# Personal writing that never goes to GitHub: demo video script, LinkedIn article, notes
+private/
+demo-script*
+*demo*script*.md
+*linkedin*
+*article*.md
+*.docx
