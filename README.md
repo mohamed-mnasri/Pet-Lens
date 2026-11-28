@@ -254,4 +254,6 @@ Breed identification from a photo is uncertain, even for experts. PetLens shows 
 
 ## Licence
 
-To be decided before the repository is made public. Third-party models and datasets keep their own licences.
+No open-source licence is currently provided. All rights to the original Pet-Lens source code are reserved by the author. Reuse, redistribution, or modification requires prior permission.
+
+Third-party datasets, APIs, libraries, and other external resources remain subject to their respective licences and terms of use.
