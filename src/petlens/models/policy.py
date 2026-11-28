@@ -104,9 +104,9 @@ def decide(
 def top_breed(dec: Decision) -> Decision:
     """Show the most likely answer instead of "no clear breed" or "not sure".
 
-    Used only for video uploads when ``Settings.video_top_breed`` is on (a demo choice:
-    the evaluated photo and live answers keep the open-set policy). A cat whose most
-    likely answer is domestic stays "domestic cat, no clear breed"."""
+    Used only for photo and video uploads when ``Settings.upload_top_breed`` is on (a demo
+    choice: the evaluation, live camera and review batches keep the open-set policy). A
+    cat whose most likely answer is domestic stays "domestic cat, no clear breed"."""
     if dec.outcome == "accept":
         return dec
     best, conf = dec.top3[0]

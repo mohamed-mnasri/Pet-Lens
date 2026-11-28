@@ -108,16 +108,18 @@ def analyse_image(a: Analyzer, img: Image.Image) -> ImageResult:
     return ImageResult(animals, len(people), stored, time.perf_counter() - start)
 
 
+def with_top_breed(res: ImageResult) -> ImageResult:
+    """Every animal shows its most likely breed (see ``policy.top_breed``)."""
+    return replace(res, animals=[replace(x, decision=top_breed(x.decision)) for x in res.animals])
+
+
 def analyse_clip(a: Analyzer, frames: list[Frame], top: bool = False) -> ClipResult:
     """Analyse a clip's frames and group them by animal. With ``top``, every animal (per
     frame and per group) shows its most likely breed instead of "no clear breed"."""
     start = time.perf_counter()
     per_frame = [analyse_image(a, f.image) for f in frames]
     if top:
-        per_frame = [
-            replace(r, animals=[replace(x, decision=top_breed(x.decision)) for x in r.animals])
-            for r in per_frame
-        ]
+        per_frame = [with_top_breed(r) for r in per_frame]
     items: list[Item] = []
     refs: list[AnimalResult] = []
     where: list[tuple[int, int]] = []

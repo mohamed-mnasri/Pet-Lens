@@ -12,7 +12,7 @@ from petlens.models.openset import KnnIndex
 from petlens.models.policy import PolicyConfig, SpeciesThresholds
 from petlens.vision.detect import Detection, class_names_of, merge_animals
 from petlens.vision.grouping import GroupingConfig, Item, group_items
-from petlens.vision.pipeline import Analyzer, analyse_clip, analyse_image
+from petlens.vision.pipeline import Analyzer, analyse_clip, analyse_image, with_top_breed
 from petlens.vision.privacy import blur_people, head_box
 from petlens.vision.video import Frame, sample_frames
 
@@ -147,6 +147,23 @@ def test_video_uploads_can_show_the_top_breed_of_each_animal() -> None:
     boxes = [x.decision for f in shown.frames for x in f.animals]
     assert len(boxes) == 8 and all(d.outcome == "accept" for d in boxes)
     assert all(len(d.top3) > 1 for d in boxes)  # the other percentages stay
+
+
+def test_photo_uploads_can_show_the_top_breed() -> None:
+    det = FakeDetector()
+    img, dets = _scene([("ragdoll", (20, 20))])
+    det.add(img, dets)
+    strict = PolicyConfig(
+        species={
+            "cat": SpeciesThresholds(
+                min_confidence=0.5, max_knn_distance=0.0, review_knn_distance=0.9
+            )
+        }
+    )
+    res = analyse_image(replace(_analyzer(det), policy=strict), img)
+    assert res.animals[0].decision.outcome != "accept"
+    shown = with_top_breed(res).animals[0].decision
+    assert (shown.outcome, shown.label) == ("accept", "ragdoll")
 
 
 def test_two_identical_looking_cats_make_grouping_ambiguous() -> None:
