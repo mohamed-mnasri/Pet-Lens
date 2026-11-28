@@ -7,7 +7,7 @@ two entry points the API (Step 6) will call.
 from __future__ import annotations
 
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 import numpy as np
 from numpy.typing import NDArray
@@ -16,7 +16,7 @@ from PIL import Image
 from petlens.models.embed import EmbedFn, crop_for_model
 from petlens.models.heads import SpeciesHead
 from petlens.models.openset import KnnIndex
-from petlens.models.policy import Decision, PolicyConfig, decide
+from petlens.models.policy import Decision, PolicyConfig, decide, top_breed
 from petlens.vision.detect import Detection, Detector
 from petlens.vision.grouping import GroupingConfig, Item, group_items
 from petlens.vision.privacy import blur_people
@@ -108,9 +108,16 @@ def analyse_image(a: Analyzer, img: Image.Image) -> ImageResult:
     return ImageResult(animals, len(people), stored, time.perf_counter() - start)
 
 
-def analyse_clip(a: Analyzer, frames: list[Frame]) -> ClipResult:
+def analyse_clip(a: Analyzer, frames: list[Frame], top: bool = False) -> ClipResult:
+    """Analyse a clip's frames and group them by animal. With ``top``, every animal (per
+    frame and per group) shows its most likely breed instead of "no clear breed"."""
     start = time.perf_counter()
     per_frame = [analyse_image(a, f.image) for f in frames]
+    if top:
+        per_frame = [
+            replace(r, animals=[replace(x, decision=top_breed(x.decision)) for x in r.animals])
+            for r in per_frame
+        ]
     items: list[Item] = []
     refs: list[AnimalResult] = []
     where: list[tuple[int, int]] = []
@@ -129,6 +136,8 @@ def analyse_clip(a: Analyzer, frames: list[Frame]) -> ClipResult:
             probs = np.mean([m.probs for m in members], axis=0)
             dist = float(np.mean([m.knn_distance for m in members]))
             dec = decide(probs, head.classes, dist, g.species, a.policy, a.close_pairs)
+            if top:
+                dec = top_breed(dec)
             spots = sorted(where[i] for i in g.members)
             groups.append(GroupResult(g.species, sorted(g.frames), dec, spots))
     return ClipResult(

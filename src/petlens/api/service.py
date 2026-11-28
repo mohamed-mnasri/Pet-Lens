@@ -232,7 +232,8 @@ def process_video(
     frames = [
         Frame(f.index, f.seconds, resize_long_edge(f.image, DEFAULT_POLICY.long_edge)) for f in raw
     ]
-    clip = analyse_clip(analyzer, frames)
+    # Review batches keep honest answers: they become swipe cards.
+    clip = analyse_clip(analyzer, frames, top=settings.video_top_breed and kind == "video")
     group_of: dict[tuple[int, int], int] = {
         spot: gi for gi, g in enumerate(clip.groups) for spot in g.members
     }

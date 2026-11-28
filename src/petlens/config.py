@@ -23,6 +23,9 @@ class Settings(BaseSettings):
     api_host: str = "127.0.0.1"
     api_port: int = 8000
     detector_size: str = "base"
+    # Video uploads show each animal's most likely breed instead of "no clear breed" (a
+    # demo choice). Photos and the live camera keep the evaluated open-set answers.
+    video_top_breed: bool = True
 
     # Upload limits, checked before anything is decoded or stored (PLAN.md Step 6).
     photo_max_bytes: int = 15 * 1024 * 1024

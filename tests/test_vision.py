@@ -1,5 +1,6 @@
 """Detection pipeline, people blurring, clip grouping and frame sampling (no real models)."""
 
+from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
@@ -123,6 +124,29 @@ def test_two_cat_clip_gives_two_answers() -> None:
     assert not clip.ambiguous
     assert sorted(g.decision.label or "" for g in clip.groups) == ["bengal", "ragdoll"]
     assert all(len(g.frames) == 4 for g in clip.groups)
+
+
+def test_video_uploads_can_show_the_top_breed_of_each_animal() -> None:
+    det = FakeDetector()
+    scenes = [
+        _scene([("ragdoll", (20, 30 + 5 * i)), ("bengal", (220, 120 - 5 * i))]) for i in range(4)
+    ]
+    strict = PolicyConfig(
+        species={
+            "cat": SpeciesThresholds(
+                min_confidence=0.5, max_knn_distance=0.0, review_knn_distance=0.9
+            )
+        }
+    )
+    a = replace(_analyzer(det), policy=strict)  # nothing can pass: "no clear breed"
+    honest = analyse_clip(a, _frames(det, scenes))
+    assert all(g.decision.outcome != "accept" for g in honest.groups)
+    shown = analyse_clip(a, _frames(det, scenes), top=True)
+    assert sorted(g.decision.label or "" for g in shown.groups) == ["bengal", "ragdoll"]
+    assert all(g.decision.outcome == "accept" for g in shown.groups)
+    boxes = [x.decision for f in shown.frames for x in f.animals]
+    assert len(boxes) == 8 and all(d.outcome == "accept" for d in boxes)
+    assert all(len(d.top3) > 1 for d in boxes)  # the other percentages stay
 
 
 def test_two_identical_looking_cats_make_grouping_ambiguous() -> None:
