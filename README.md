@@ -48,18 +48,35 @@ Around each prediction:
 
 ## Results
 
-The numbers below come from the code and the dbt marts in this repo. The full, current set for the model the app serves is generated into [MODEL_CARD.md](MODEL_CARD.md) by `make cards`.
+Measured on my machine (Windows, RTX 2060 6 GB) on dataset version `2026-11-23-53389f37`. The serving model is DINOv2 ViT-S/14 with linear heads; full numbers are in [MODEL_CARD.md](MODEL_CARD.md) and [docs/results](docs/results).
 
-| What | Result | Where it comes from |
-| --- | --- | --- |
-| False breed claims on ordinary cats | 0.6% of 174 domestic test cats (target: 10% or lower) | Step 4, `mart_accuracy` |
-| Photo analysis, RTX 2060 | about 0.1 s per photo, 0.7 s for a 6-frame clip | Step 5, `make analyse` timings |
-| Live camera | end-to-end FPS measured on the page (frame out, answer back) | `/live` page, `LiveSession.fps` |
-| Model promotion | paired bootstrap (10,000 resamples) on the golden set and unseen sources | `make gate`, `gate.md` per run |
-| Backbones compared | frozen ViT-S/14 and ViT-B/14, and both with the last 2 blocks fine-tuned | `docs/results/ablation-<version>.md` |
-| VLM screener | agreement with my reviews (Cohen's kappa) and effect on label noise | `make vlm-report` |
-| VLM naming breeds directly | accuracy of `qwen3-vl:4b` naming the breed vs. the trained heads | `make vlm-breeds` |
-| Pet re-ID | pairwise precision and recall on my labelled photos, with failures listed | `docs/results/pets-reid.md` |
+**Dataset:** 14,427 photos (7,346 Oxford-IIIT Pet, 5,686 Wikimedia Commons, 1,339 Openverse, 56 other licensed), grouped into 10,021 near-duplicate clusters so no animal appears in two splits. See [DATASET_CARD.md](DATASET_CARD.md).
+
+| Test set | Cats top-1 | Dogs top-1 |
+| --- | ---: | ---: |
+| Same sources as training | 90.3% | 95.8% |
+| Sources never trained on | 48.1% | 29.7% |
+| Frozen golden set (359 hand-checked photos) | 93.9% (both species) | |
+
+| What | Result |
+| --- | --- |
+| False breed claims on ordinary cats | **0.6%** of 174 domestic cats (target: 10% or lower) |
+| Unknown breeds correctly rejected | 89.4% |
+| Photo analysis, RTX 2060 | about 0.1 s per photo, 0.7 s for a 6-frame clip |
+| Promotion gate | **rejected all 3 challengers** (ViT-B/14 frozen, ViT-S/14 and ViT-B/14 with the last 2 blocks fine-tuned). ViT-B/14 gained +1.4% on the golden set, but the 90% bootstrap interval crossed zero, false breed claims rose to 1.7% and one breed's recall fell 10 points. [Ablation report](docs/results/ablation-2026-11-23-53389f37.md) |
+| VLM as a screener | `qwen3-vl:4b` tagged 1,500 web photos (99.4% valid JSON, 7.1 s per photo). Agreement with my reviews was at chance level (Cohen's kappa 0.00 to 0.23), so it only filters candidates out of training and never sets a label. [Report](docs/results/vlm-screen-screen-v1.md) |
+| VLM naming breeds directly | 68% top-1 on the golden set vs 98% for the classifier (50 photos), but 50% vs 44% on unseen sources. [Report](docs/results/vlm-breeds-2026-11-23-53389f37.md) |
+| dbt | 33 data tests plus unit tests, built in CI against fixtures |
+
+**The honest reading:** the model is strong on photos like its training data and at refusing to over-claim, but accuracy on web photos from new sources is low (48% cats, 30% dogs). That gap is exactly what the review loop and the promotion gate are there to measure, and it is the main thing a next iteration would work on.
+
+## Screenshots
+
+| Identify | Swipe review |
+| --- | --- |
+| ![Identify tab](docs/images/ui-identify.png) | ![Review tab](docs/images/ui-review.png) |
+
+Screenshots are from `make demo`, which seeds a database with synthetic placeholder images so the app runs without the dataset or a GPU.
 
 ## Architecture
 
@@ -231,6 +248,7 @@ Breed identification from a photo is uncertain, even for experts. PetLens shows 
 
 - [docs/SPEC.md](docs/SPEC.md): the full design
 - [docs/PLAN.md](docs/PLAN.md): the build plan, step by step, with implementation notes
+- [CHANGELOG.md](CHANGELOG.md): what landed in each step
 - [docs/WRITEUP.md](docs/WRITEUP.md): what I built, what worked, what didn't
 - [MODEL_CARD.md](MODEL_CARD.md) and [DATASET_CARD.md](DATASET_CARD.md)
 
